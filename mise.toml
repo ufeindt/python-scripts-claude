@@ -1,0 +1,64 @@
+[tools]
+uv = "latest"
+ruff = "latest"
+"pipx:pyrefly" = "latest"
+
+[env]
+# Secrets/API keys live in .env (git-ignored); see .env.example. Values are redacted in mise output.
+_.file = { path = ".env", redact = true }
+
+[tasks.fmt]
+description = "Format and sort imports"
+usage = 'arg "[files]" var=#true help="Scripts to check (default: scripts/*.py)"'
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+eval "set -- ${usage_files:-}"; [[ $# -gt 0 ]] || set -- scripts/*.py
+ruff check --select I --fix "$@"
+ruff format "$@"
+'''
+
+[tasks.lint]
+description = "Lint with ruff"
+usage = 'arg "[files]" var=#true help="Scripts to check (default: scripts/*.py)"'
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+eval "set -- ${usage_files:-}"; [[ $# -gt 0 ]] || set -- scripts/*.py
+ruff check "$@"
+'''
+
+[tasks.typecheck]
+description = "Type-check each script against its own uv environment"
+usage = 'arg "[files]" var=#true help="Scripts to check (default: scripts/*.py)"'
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+eval "set -- ${usage_files:-}"; [[ $# -gt 0 ]] || set -- scripts/*.py
+for f in "$@"; do
+    uv sync --script "$f" --quiet
+    pyrefly check --python-interpreter-path "$(uv python find --script "$f")" "$f"
+done
+'''
+
+[tasks.check]
+description = "Format, lint and type-check"
+usage = 'arg "[files]" var=#true help="Scripts to check (default: scripts/*.py)"'
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+eval "set -- ${usage_files:-}"
+mise run fmt "$@"
+mise run lint "$@"
+mise run typecheck "$@"
+'''
+
+[tasks.new]
+description = "Create a new script from the template"
+usage = 'arg "<name>" help="Script name without .py"'
+run = '''
+test ! -e "scripts/${usage_name?}.py" || { echo "scripts/${usage_name?}.py exists" >&2; exit 1; }
+cp scripts/_template.py "scripts/${usage_name?}.py"
+chmod +x "scripts/${usage_name?}.py"
+echo "Created scripts/${usage_name?}.py"
+'''

@@ -1,0 +1,6 @@
+target-version = "py313"
+line-length = 100
+
+[lint]
+# E/F: pycodestyle + pyflakes, I: import sorting, UP: pyupgrade, B: bugbear
+select = ["E", "F", "I", "UP", "B"]
